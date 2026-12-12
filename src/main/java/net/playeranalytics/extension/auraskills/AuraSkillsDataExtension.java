@@ -27,7 +27,6 @@ import com.djrapitops.plan.extension.DataExtension;
 import com.djrapitops.plan.extension.Group;
 import com.djrapitops.plan.extension.NotReadyException;
 import com.djrapitops.plan.extension.annotation.*;
-import com.djrapitops.plan.extension.builder.DataValue;
 import com.djrapitops.plan.extension.builder.ExtensionDataBuilder;
 import com.djrapitops.plan.extension.icon.Color;
 import com.djrapitops.plan.extension.icon.Family;
@@ -54,15 +53,25 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
-@TabInfo(tab = "Overview", iconName = "circle", iconFamily = Family.SOLID, elementOrder = {})
-@TabInfo(tab = "Stats", iconName = "dna", iconFamily = Family.SOLID, elementOrder = {})
-@TabInfo(tab = "Skills", iconName = "brain", iconFamily = Family.SOLID, elementOrder = {})
-@TabInfo(tab = "Jobs", iconName = "briefcase", iconFamily = Family.SOLID, elementOrder = {})
-@TabInfo(tab = "Abilities", iconName = "bolt", iconFamily = Family.SOLID, elementOrder = {})
-@TabInfo(tab = "Traits", iconName = "bolt", iconFamily = Family.SOLID, elementOrder = {})
-@TabOrder({"Overview", "Stats", "Skills", "Jobs", "Abilities", "Traits"})
+import static net.playeranalytics.extension.auraskills.AuraSkillsDataExtension.*;
+
+@TabInfo(tab = TAB_OVERVIEW, iconName = "circle", iconFamily = Family.SOLID, elementOrder = {})
+@TabInfo(tab = TAB_STATS, iconName = "dna", iconFamily = Family.SOLID, elementOrder = {})
+@TabInfo(tab = TAB_SKILLS, iconName = "brain", iconFamily = Family.SOLID, elementOrder = {})
+@TabInfo(tab = TAB_JOBS, iconName = "briefcase", iconFamily = Family.SOLID, elementOrder = {})
+@TabInfo(tab = TAB_ABILITIES, iconName = "bolt", iconFamily = Family.SOLID, elementOrder = {})
+@TabInfo(tab = TAB_TRAITS, iconName = "bolt", iconFamily = Family.SOLID, elementOrder = {})
+@TabOrder({TAB_OVERVIEW, TAB_STATS, TAB_SKILLS,
+        TAB_JOBS, TAB_ABILITIES, TAB_TRAITS})
 @PluginInfo(name = "AuraSkills", iconName = "vial", iconFamily = Family.SOLID, color = Color.LIGHT_BLUE)
 public class AuraSkillsDataExtension implements DataExtension {
+
+    public static final String TAB_OVERVIEW = "Overview";
+    public static final String TAB_STATS = "Stats";
+    public static final String TAB_SKILLS = "Skills";
+    public static final String TAB_JOBS = "Jobs";
+    public static final String TAB_ABILITIES = "Abilities";
+    public static final String TAB_TRAITS = "Traits";
 
     private final AuraSkillsApi auraSkills;
 
@@ -71,55 +80,39 @@ public class AuraSkillsDataExtension implements DataExtension {
     }
 
     @DataBuilderProvider
-    public ExtensionDataBuilder jobs(UUID playerUUID) {
-        ExtensionDataBuilder builder = newExtensionDataBuilder();
+    public ExtensionDataBuilder overview(UUID playerUUID) {
         SkillsUser skillsUser = auraSkills.getUser(playerUUID);
-
-        DataValue<Long> jobLimitDataValue = builder.valueBuilder("Job Limit")
-                .showOnTab("Overview")
-                .buildNumber(skillsUser.getJobLimit());
-        builder.addValue(Long.class, jobLimitDataValue);
-
         List<String> jobs = new ArrayList<>();
         skillsUser.getJobs().forEach(job -> jobs.add(job.getId().toString()));
 
-        DataValue<String[]> jobsDataValue = builder.valueBuilder("Jobs")
-                .showOnTab("Overview")
-                .buildGroup(jobs.toArray(new String[0]));
-        builder.addValue(String[].class, jobsDataValue);
-        return builder;
-    }
-
-    @DataBuilderProvider
-    public ExtensionDataBuilder overview(UUID playerUUID) {
         ExtensionDataBuilder builder = newExtensionDataBuilder();
-        SkillsUser skillsUser = auraSkills.getUser(playerUUID);
-
-        DataValue<Double> averageSkillLevelDataValue = builder.valueBuilder("Average Skill Level")
-                .showOnTab("Skills")
-                .buildDouble(skillsUser.getSkillAverage());
-        builder.addValue(Double.class, averageSkillLevelDataValue);
-
-        DataValue<Long> powerLevelDataValue = builder.valueBuilder("Power Level")
-                .showOnTab("Skills")
-                .buildNumber(skillsUser.getPowerLevel());
-        builder.addValue(Long.class, powerLevelDataValue);
-
-        DataValue<String> manaDataValue = builder.valueBuilder("Mana")
-                .showOnTab("Overview")
-                .buildString(roundToDecimals(skillsUser.getMana(), 2) + " / "
-                        + roundToDecimals(skillsUser.getMaxMana(), 2));
-        builder.addValue(String.class, manaDataValue);
-
-        DataValue<String> localeDataValue = builder.valueBuilder("Locale")
-                .showOnTab("Overview")
-                .buildString(skillsUser.getLocale().getISO3Language());
-        builder.addValue(String.class, localeDataValue);
-        return builder;
+        return builder.addValue(Long.class, builder.valueBuilder("Job Limit")
+                        .showOnTab(TAB_OVERVIEW)
+                        .icon("brain", Family.SOLID, Color.BLUE)
+                        .buildNumber(skillsUser.getJobLimit()))
+                .addValue(String[].class, builder.valueBuilder("Jobs")
+                        .showOnTab(TAB_OVERVIEW)
+                        .icon("brain", Family.SOLID, Color.BLUE)
+                        .buildGroup(jobs.toArray(new String[0])))
+                .addValue(Double.class, builder.valueBuilder("Average Skill Level")
+                        .showOnTab(TAB_SKILLS)
+                        .buildDouble(skillsUser.getSkillAverage()))
+                .addValue(Long.class, builder.valueBuilder("Power Level")
+                        .showOnTab(TAB_SKILLS)
+                        .buildNumber(skillsUser.getPowerLevel()))
+                .addValue(String.class, builder.valueBuilder("Mana")
+                        .showOnTab(TAB_OVERVIEW)
+                        .icon("droplet", Family.SOLID, Color.GREEN)
+                        .buildString(roundToDecimals(skillsUser.getMana(), 2) + " / "
+                                + roundToDecimals(skillsUser.getMaxMana(), 2)))
+                .addValue(String.class, builder.valueBuilder("Locale")
+                        .showOnTab(TAB_OVERVIEW)
+                        .icon("globe", Family.SOLID, Color.YELLOW)
+                        .buildString(skillsUser.getLocale().getISO3Language()));
     }
 
-    @TableProvider(tableColor = Color.NONE)
-    @Tab("Skills")
+    @TableProvider(tableColor = Color.BLUE)
+    @Tab(TAB_SKILLS)
     public Table skills(UUID playerUUID) {
         Table.Factory skillsTable = Table.builder()
                 .columnOne("Skill", new Icon(Family.SOLID, "brain", Color.BLUE))
@@ -145,8 +138,8 @@ public class AuraSkillsDataExtension implements DataExtension {
         return skillsTable.build();
     }
 
-    @StatisticsProvider
-    @Tab("Stats")
+    @StatisticsProvider(iconName = "chart-bar", iconFamily = Family.SOLID, tableColor = Color.BLUE)
+    @Tab(TAB_STATS)
     public Statistics stats(UUID playerUUID) {
         SkillsUser skillsUser = auraSkills.getUser(playerUUID);
         Statistics statistics = Statistics.create();
@@ -158,7 +151,7 @@ public class AuraSkillsDataExtension implements DataExtension {
         return statistics;
     }
 
-    @FlagsProvider(text = "Ability Enabled")
+    @FlagsProvider(text = "Ability Enabled", iconName = "toggle-on", iconFamily = Family.SOLID)
     public Flags groupAbilities(Group group) {
         String groupName = group.getGroupName();
         NamespacedId id = getId(groupName);
@@ -170,7 +163,7 @@ public class AuraSkillsDataExtension implements DataExtension {
         Flags flags = Flags.create();
         for (Ability ability : skill.getAbilities()) {
             try {
-                flags.put(ability.getId().getSimpleName() , skill.isEnabled());
+                flags.put(ability.getId().getSimpleName(), skill.isEnabled());
             } catch (Exception ignored) {
             }
         }
@@ -193,23 +186,18 @@ public class AuraSkillsDataExtension implements DataExtension {
                 .orElseThrow(NotReadyException::new);
 
         ExtensionDataBuilder builder = newExtensionDataBuilder();
-        DataValue<Long> averageSkillLevelDataValue = builder.valueBuilder("Max Skill Level")
-                .buildNumber(skill.getMaxLevel());
-        builder.addValue(Long.class, averageSkillLevelDataValue);
-
-        DataValue<Boolean> enabledDataValue = builder.valueBuilder("Enabled")
-                .buildBoolean(skill.isEnabled());
-        builder.addValue(Boolean.class, enabledDataValue);
-
-        DataValue<String> descriptionDataValue = builder.valueBuilder("Description")
-                .buildString(skill.getDescription(Locale.ENGLISH));
-        builder.addValue(String.class, descriptionDataValue);
-
-        DataValue<String> displayNameDataValue = builder.valueBuilder("Display Name")
-                .buildString(skill.getDisplayName(Locale.ENGLISH));
-        builder.addValue(String.class, displayNameDataValue);
-
-        return builder;
+        return builder.addValue(Long.class, builder.valueBuilder("Max Skill Level")
+                        .icon("signal", Family.SOLID, Color.BLUE)
+                        .buildNumber(skill.getMaxLevel()))
+                .addValue(Boolean.class, builder.valueBuilder("Enabled")
+                        .icon("toggle-on", Family.SOLID, Color.BLUE)
+                        .buildBoolean(skill.isEnabled()))
+                .addValue(String.class, builder.valueBuilder("Description")
+                        .icon("indent", Family.SOLID, Color.BLUE)
+                        .buildString(skill.getDescription(Locale.ENGLISH)))
+                .addValue(String.class, builder.valueBuilder("Display Name")
+                        .icon("tag", Family.SOLID, Color.BLUE)
+                        .buildString(skill.getDisplayName(Locale.ENGLISH)));
     }
 
     private static NamespacedId getId(String groupName) {
@@ -220,8 +208,8 @@ public class AuraSkillsDataExtension implements DataExtension {
         }
     }
 
-    @TableProvider(tableColor = Color.NONE)
-    @Tab("Traits")
+    @TableProvider(tableColor = Color.BLUE)
+    @Tab(TAB_TRAITS)
     public Table traits(UUID playerUUID) {
         Table.Factory traitsTable = Table.builder()
                 .columnOne("Trait", new Icon(Family.SOLID, "dna", Color.BLUE))
@@ -237,8 +225,8 @@ public class AuraSkillsDataExtension implements DataExtension {
         return traitsTable.build();
     }
 
-    @StatisticsProvider
-    @Tab("Abilities")
+    @StatisticsProvider(iconName = "bolt", iconFamily = Family.SOLID, tableColor = Color.BLUE)
+    @Tab(TAB_ABILITIES)
     public Statistics abilities(UUID playerUUID) {
         SkillsUser skillsUser = auraSkills.getUser(playerUUID);
         Statistics statistics = Statistics.create();
